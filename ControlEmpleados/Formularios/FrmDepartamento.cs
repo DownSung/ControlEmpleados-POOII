@@ -14,7 +14,7 @@ public partial class FrmDepartamento : Form
         if (departamento == null) return;
         IdGuardado = departamento.Id;
         txtNombre.Text = departamento.Nombre;
-        lblTitulo.Text = "Editar departamento";
+        Text = "Editar departamento";
     }
 
     private void Guardar_Click(object? sender, EventArgs e)

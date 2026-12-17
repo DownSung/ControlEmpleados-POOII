@@ -32,7 +32,7 @@ public partial class FrmAsistencia : Form
         if (actual != null)
         {
             IdGuardado = actual.Id;
-            lblTitulo.Text = "Editar asistencia";
+            Text = "Editar asistencia";
         }
         cboEstado.SelectedIndexChanged += CambiarHoras;
         chkSalida.CheckedChanged += CambiarHoras;
@@ -44,9 +44,6 @@ public partial class FrmAsistencia : Form
         bool asistio = Estado is EstadoAsistencia.Presente or EstadoAsistencia.Atraso;
         dtpEntrada.Enabled = lblEntrada.Enabled = chkSalida.Enabled = asistio;
         dtpSalida.Enabled = asistio && chkSalida.Checked;
-        lblAyuda.Text = asistio
-            ? "Para guardar solo la entrada, deja sin marcar la opción de salida. Puedes completarla al editar."
-            : "Las faltas y los permisos justificados se registran sin horas de entrada ni salida.";
     }
 
     private static TimeOnly Hora(DateTimePicker reloj) => new(reloj.Value.Hour, reloj.Value.Minute);

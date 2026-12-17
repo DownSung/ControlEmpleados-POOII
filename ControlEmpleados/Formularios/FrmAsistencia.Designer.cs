@@ -7,13 +7,12 @@ partial class FrmAsistencia
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) components?.Dispose();
+        if (disposing && components != null) components.Dispose();
         base.Dispose(disposing);
     }
 
     private void InitializeComponent()
     {
-        lblTitulo = new Label();
         lblEmpleado = new Label();
         cboEmpleado = new ComboBox();
         lblFecha = new Label();
@@ -21,185 +20,142 @@ partial class FrmAsistencia
         lblEstado = new Label();
         cboEstado = new ComboBox();
         lblEntrada = new Label();
-        chkSalida = new CheckBox();
         dtpEntrada = new DateTimePicker();
+        chkSalida = new CheckBox();
         dtpSalida = new DateTimePicker();
-        lblAyuda = new Label();
         lblNota = new Label();
         txtNota = new TextBox();
-        btnCancelar = new Button();
         btnGuardar = new Button();
+        btnCancelar = new Button();
         SuspendLayout();
 
-        // lblTitulo
-        lblTitulo.Location = new Point(26, 15);
-        lblTitulo.Name = "lblTitulo";
-        lblTitulo.Size = new Size(430, 36);
-        lblTitulo.TabIndex = 0;
-        lblTitulo.Text = "Registrar asistencia";
-        lblTitulo.TextAlign = ContentAlignment.MiddleLeft;
-        lblTitulo.ForeColor = Color.FromArgb(24, 44, 64);
-        lblTitulo.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-
         // lblEmpleado
-        lblEmpleado.Location = new Point(27, 62);
+        lblEmpleado.AutoSize = true;
+        lblEmpleado.Location = new Point(14, 20);
         lblEmpleado.Name = "lblEmpleado";
-        lblEmpleado.Size = new Size(420, 23);
-        lblEmpleado.TabIndex = 1;
+        lblEmpleado.Size = new Size(100, 15);
+        lblEmpleado.TabIndex = 0;
         lblEmpleado.Text = "Empleado";
-        lblEmpleado.TextAlign = ContentAlignment.MiddleLeft;
-        lblEmpleado.ForeColor = Color.FromArgb(24, 44, 64);
-        lblEmpleado.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
 
         // cboEmpleado
-        cboEmpleado.Location = new Point(28, 89);
-        cboEmpleado.Name = "cboEmpleado";
-        cboEmpleado.Size = new Size(424, 27);
-        cboEmpleado.TabIndex = 2;
         cboEmpleado.DropDownStyle = ComboBoxStyle.DropDownList;
-        cboEmpleado.DropDownWidth = 480;
+        cboEmpleado.FormattingEnabled = true;
+        cboEmpleado.Location = new Point(147, 16);
+        cboEmpleado.Name = "cboEmpleado";
+        cboEmpleado.Size = new Size(282, 23);
+        cboEmpleado.TabIndex = 1;
+        cboEmpleado.DropDownWidth = 350;
 
         // lblFecha
-        lblFecha.Location = new Point(27, 134);
+        lblFecha.AutoSize = true;
+        lblFecha.Location = new Point(14, 55);
         lblFecha.Name = "lblFecha";
-        lblFecha.Size = new Size(200, 23);
-        lblFecha.TabIndex = 3;
+        lblFecha.Size = new Size(100, 15);
+        lblFecha.TabIndex = 2;
         lblFecha.Text = "Fecha";
-        lblFecha.TextAlign = ContentAlignment.MiddleLeft;
-        lblFecha.ForeColor = Color.FromArgb(24, 44, 64);
-        lblFecha.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
 
         // dtpFecha
-        dtpFecha.Location = new Point(28, 161);
+        dtpFecha.Location = new Point(147, 51);
         dtpFecha.Name = "dtpFecha";
-        dtpFecha.Size = new Size(201, 27);
-        dtpFecha.TabIndex = 4;
+        dtpFecha.Size = new Size(143, 23);
+        dtpFecha.TabIndex = 3;
         dtpFecha.Format = DateTimePickerFormat.Custom;
         dtpFecha.CustomFormat = "dd/MM/yyyy";
 
         // lblEstado
-        lblEstado.Location = new Point(249, 134);
+        lblEstado.AutoSize = true;
+        lblEstado.Location = new Point(14, 90);
         lblEstado.Name = "lblEstado";
-        lblEstado.Size = new Size(200, 23);
-        lblEstado.TabIndex = 5;
+        lblEstado.Size = new Size(100, 15);
+        lblEstado.TabIndex = 4;
         lblEstado.Text = "Estado";
-        lblEstado.TextAlign = ContentAlignment.MiddleLeft;
-        lblEstado.ForeColor = Color.FromArgb(24, 44, 64);
-        lblEstado.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
 
         // cboEstado
-        cboEstado.Location = new Point(250, 161);
-        cboEstado.Name = "cboEstado";
-        cboEstado.Size = new Size(202, 27);
-        cboEstado.TabIndex = 6;
         cboEstado.DropDownStyle = ComboBoxStyle.DropDownList;
+        cboEstado.FormattingEnabled = true;
+        cboEstado.Location = new Point(147, 86);
+        cboEstado.Name = "cboEstado";
+        cboEstado.Size = new Size(143, 23);
+        cboEstado.TabIndex = 5;
 
         // lblEntrada
-        lblEntrada.Location = new Point(27, 205);
+        lblEntrada.AutoSize = true;
+        lblEntrada.Location = new Point(14, 125);
         lblEntrada.Name = "lblEntrada";
-        lblEntrada.Size = new Size(200, 23);
-        lblEntrada.TabIndex = 7;
+        lblEntrada.Size = new Size(100, 15);
+        lblEntrada.TabIndex = 6;
         lblEntrada.Text = "Hora de entrada";
-        lblEntrada.TextAlign = ContentAlignment.MiddleLeft;
-        lblEntrada.ForeColor = Color.FromArgb(24, 44, 64);
-        lblEntrada.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-
-        // chkSalida
-        chkSalida.Location = new Point(250, 205);
-        chkSalida.Name = "chkSalida";
-        chkSalida.Size = new Size(202, 23);
-        chkSalida.TabIndex = 8;
-        chkSalida.Text = "Registrar salida";
-        chkSalida.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
 
         // dtpEntrada
-        dtpEntrada.Location = new Point(28, 232);
+        dtpEntrada.Location = new Point(147, 121);
         dtpEntrada.Name = "dtpEntrada";
-        dtpEntrada.Size = new Size(201, 27);
-        dtpEntrada.TabIndex = 9;
+        dtpEntrada.Size = new Size(97, 23);
+        dtpEntrada.TabIndex = 7;
         dtpEntrada.Format = DateTimePickerFormat.Custom;
         dtpEntrada.CustomFormat = "HH:mm";
         dtpEntrada.ShowUpDown = true;
 
+        // chkSalida
+        chkSalida.Location = new Point(15, 157);
+        chkSalida.Name = "chkSalida";
+        chkSalida.Size = new Size(121, 21);
+        chkSalida.TabIndex = 8;
+        chkSalida.Text = "Registrar salida";
+        chkSalida.UseVisualStyleBackColor = true;
+        chkSalida.AutoSize = true;
+
         // dtpSalida
-        dtpSalida.Location = new Point(250, 232);
+        dtpSalida.Location = new Point(147, 156);
         dtpSalida.Name = "dtpSalida";
-        dtpSalida.Size = new Size(201, 27);
-        dtpSalida.TabIndex = 10;
+        dtpSalida.Size = new Size(97, 23);
+        dtpSalida.TabIndex = 9;
         dtpSalida.Format = DateTimePickerFormat.Custom;
         dtpSalida.CustomFormat = "HH:mm";
         dtpSalida.ShowUpDown = true;
-
-        // lblAyuda
-        lblAyuda.Location = new Point(27, 267);
-        lblAyuda.Name = "lblAyuda";
-        lblAyuda.Size = new Size(426, 42);
-        lblAyuda.TabIndex = 11;
-        lblAyuda.Text = "Puedes guardar la entrada y agregar la salida más tarde.";
-        lblAyuda.TextAlign = ContentAlignment.MiddleLeft;
-        lblAyuda.ForeColor = Color.FromArgb(71, 94, 112);
-        lblAyuda.Font = new Font("Segoe UI", 9F);
+        dtpSalida.Enabled = false;
 
         // lblNota
-        lblNota.Location = new Point(27, 320);
+        lblNota.AutoSize = true;
+        lblNota.Location = new Point(14, 195);
         lblNota.Name = "lblNota";
-        lblNota.Size = new Size(420, 23);
-        lblNota.TabIndex = 12;
-        lblNota.Text = "Observación (opcional)";
-        lblNota.TextAlign = ContentAlignment.MiddleLeft;
-        lblNota.ForeColor = Color.FromArgb(24, 44, 64);
-        lblNota.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        lblNota.Size = new Size(100, 15);
+        lblNota.TabIndex = 10;
+        lblNota.Text = "Observación";
 
         // txtNota
-        txtNota.Location = new Point(28, 347);
+        txtNota.Location = new Point(147, 191);
         txtNota.Name = "txtNota";
-        txtNota.Size = new Size(424, 67);
-        txtNota.TabIndex = 13;
+        txtNota.Size = new Size(282, 60);
+        txtNota.TabIndex = 11;
         txtNota.MaxLength = 200;
         txtNota.Multiline = true;
         txtNota.ScrollBars = ScrollBars.Vertical;
 
-        // btnCancelar
-        btnCancelar.Location = new Point(198, 441);
-        btnCancelar.Name = "btnCancelar";
-        btnCancelar.Size = new Size(115, 39);
-        btnCancelar.TabIndex = 14;
-        btnCancelar.Text = "Cancelar";
-        btnCancelar.BackColor = Color.White;
-        btnCancelar.ForeColor = Color.FromArgb(24, 44, 64);
-        btnCancelar.FlatStyle = FlatStyle.Flat;
-        btnCancelar.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        btnCancelar.Cursor = Cursors.Hand;
-        btnCancelar.UseVisualStyleBackColor = false;
-        btnCancelar.DialogResult = DialogResult.Cancel;
-        btnCancelar.CausesValidation = false;
-        btnCancelar.FlatAppearance.BorderSize = 1;
-        btnCancelar.FlatAppearance.BorderColor = Color.FromArgb(198, 211, 220);
-
         // btnGuardar
-        btnGuardar.Location = new Point(327, 441);
+        btnGuardar.Location = new Point(247, 268);
         btnGuardar.Name = "btnGuardar";
-        btnGuardar.Size = new Size(125, 39);
-        btnGuardar.TabIndex = 15;
+        btnGuardar.Size = new Size(86, 29);
+        btnGuardar.TabIndex = 12;
         btnGuardar.Text = "Guardar";
-        btnGuardar.BackColor = Color.FromArgb(0, 112, 104);
-        btnGuardar.ForeColor = Color.White;
-        btnGuardar.FlatStyle = FlatStyle.Flat;
-        btnGuardar.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        btnGuardar.Cursor = Cursors.Hand;
-        btnGuardar.UseVisualStyleBackColor = false;
-        btnGuardar.FlatAppearance.BorderSize = 0;
-        btnGuardar.FlatAppearance.BorderColor = Color.FromArgb(198, 211, 220);
+        btnGuardar.UseVisualStyleBackColor = true;
         btnGuardar.Click += Guardar_Click;
 
+        // btnCancelar
+        btnCancelar.Location = new Point(343, 268);
+        btnCancelar.Name = "btnCancelar";
+        btnCancelar.Size = new Size(86, 29);
+        btnCancelar.TabIndex = 13;
+        btnCancelar.Text = "Cancelar";
+        btnCancelar.UseVisualStyleBackColor = true;
+        btnCancelar.DialogResult = DialogResult.Cancel;
+        btnCancelar.CausesValidation = false;
+
         // FrmAsistencia
-        AutoScaleDimensions = new SizeF(96F, 96F);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        BackColor = Color.White;
-        Font = new Font("Segoe UI", 10F);
-        ForeColor = Color.FromArgb(24, 44, 64);
-        ClientSize = new Size(480, 508);
-        Controls.Add(lblTitulo);
+        AcceptButton = btnGuardar;
+        CancelButton = btnCancelar;
+        AutoScaleDimensions = new SizeF(7F, 15F);
+        AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new Size(446, 314);
         Controls.Add(lblEmpleado);
         Controls.Add(cboEmpleado);
         Controls.Add(lblFecha);
@@ -207,29 +163,24 @@ partial class FrmAsistencia
         Controls.Add(lblEstado);
         Controls.Add(cboEstado);
         Controls.Add(lblEntrada);
-        Controls.Add(chkSalida);
         Controls.Add(dtpEntrada);
+        Controls.Add(chkSalida);
         Controls.Add(dtpSalida);
-        Controls.Add(lblAyuda);
         Controls.Add(lblNota);
         Controls.Add(txtNota);
-        Controls.Add(btnCancelar);
         Controls.Add(btnGuardar);
-        AcceptButton = btnGuardar;
-        CancelButton = btnCancelar;
+        Controls.Add(btnCancelar);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ShowIcon = false;
         StartPosition = FormStartPosition.CenterParent;
         Name = "FrmAsistencia";
-        Text = "Asistencia";
+        Text = "Registrar asistencia";
         ResumeLayout(false);
         PerformLayout();
     }
 
-    private Label lblTitulo;
     private Label lblEmpleado;
     private ComboBox cboEmpleado;
     private Label lblFecha;
@@ -237,12 +188,11 @@ partial class FrmAsistencia
     private Label lblEstado;
     private ComboBox cboEstado;
     private Label lblEntrada;
-    private CheckBox chkSalida;
     private DateTimePicker dtpEntrada;
+    private CheckBox chkSalida;
     private DateTimePicker dtpSalida;
-    private Label lblAyuda;
     private Label lblNota;
     private TextBox txtNota;
-    private Button btnCancelar;
     private Button btnGuardar;
+    private Button btnCancelar;
 }

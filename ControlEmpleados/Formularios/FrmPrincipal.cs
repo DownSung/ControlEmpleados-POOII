@@ -1,343 +1,269 @@
-using System.Globalization;
 using ControlEmpleados.Core.Modelos;
 using ControlEmpleados.Core.Servicios;
+using System.Globalization;
 
 namespace ControlEmpleados.Formularios;
 
 public partial class FrmPrincipal : Form
 {
-    private enum Seccion { Asistencia, Empleados, Departamentos, Reporte }
-
     private readonly Catalogos catalogos = new(Program.RutaBase);
     private readonly RegistroAsistencia asistencia = new(Program.RutaBase);
     private readonly ReporteMensual reporte = new(Program.RutaBase);
     private List<ResumenEmpleado> resumen = new();
-    private Seccion actual;
-    private bool cambiandoFiltros;
-    private int Mes => cboMes.SelectedIndex + 1;
-    private int Anio => (int)numAnio.Value;
-    private object? Seleccion => tabla.CurrentRow?.Tag;
-    private int? FiltroEmpleado => cboEmpleado.SelectedItem is OpcionEmpleado { Id: > 0 } e ? e.Id : null;
+
+    // Asistencia y reporte comparten el periodo y el empleado seleccionado.
+    private int mes = DateTime.Today.Month;
+    private int anio = DateTime.Today.Year;
+    private int? empleadoId;
+    private bool cargando;
 
     public FrmPrincipal()
     {
         InitializeComponent();
     }
 
-    protected override void OnLoad(EventArgs e)
+    private void FrmPrincipal_Load(object? sender, EventArgs e)
     {
-        base.OnLoad(e);
-        if (DesignMode) return;
-        ConfigurarTabla();
+        CrearColumnas(dgvAsistencia, "Fecha", "Empleado", "Departamento", "Estado",
+            "Entrada", "Salida", "Observación");
+        CrearColumnas(dgvEmpleados, "Identificación", "Empleado", "Cargo", "Departamento");
+        CrearColumnas(dgvDepartamentos, "Código", "Departamento", "Empleados asignados");
+        CrearColumnas(dgvReporte, "Identificación", "Empleado", "Departamento", "Presentes",
+            "Atrasos", "Días asistidos", "Ausentes", "Justificados", "Sin salida", "Horas");
+
         var cultura = CultureInfo.CurrentCulture;
-        for (int mes = 1; mes <= 12; mes++)
-            cboMes.Items.Add(cultura.TextInfo.ToTitleCase(cultura.DateTimeFormat.GetMonthName(mes)));
-        cboMes.SelectedIndex = DateTime.Today.Month - 1;
-        numAnio.Value = DateTime.Today.Year;
-        cboMes.SelectedIndexChanged += FiltroCambiado;
-        numAnio.ValueChanged += FiltroCambiado;
-        cboEmpleado.SelectedIndexChanged += FiltroCambiado;
-        txtBuscar.TextChanged += FiltroCambiado;
-        tabla.SelectionChanged += (_, _) => ActualizarAcciones();
-        tabla.CellDoubleClick += (_, args) =>
+        for (int i = 1; i <= 12; i++)
         {
-            if (args.RowIndex >= 0 && actual != Seccion.Reporte)
-                Editar_Click(this, EventArgs.Empty);
-        };
-        MostrarSeccion(Seccion.Asistencia);
-    }
-
-    private void ConfigurarTabla()
-    {
-        tabla.EnableHeadersVisualStyles = false;
-        tabla.GridColor = Color.FromArgb(227, 234, 239);
-        tabla.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-        tabla.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(222, 233, 241);
-        tabla.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(31, 57, 80);
-        tabla.ColumnHeadersDefaultCellStyle.SelectionBackColor = tabla.ColumnHeadersDefaultCellStyle.BackColor;
-        tabla.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        tabla.ColumnHeadersDefaultCellStyle.Padding = new Padding(5, 0, 2, 0);
-        tabla.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
-        tabla.DefaultCellStyle.Padding = new Padding(5, 0, 2, 0);
-        tabla.DefaultCellStyle.SelectionBackColor = Color.FromArgb(203, 240, 230);
-        tabla.DefaultCellStyle.SelectionForeColor = Color.FromArgb(14, 58, 60);
-        tabla.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252);
-        tabla.RowTemplate.Height = LogicalToDeviceUnits(38);
-        tabla.ColumnHeadersHeight = LogicalToDeviceUnits(46);
-    }
-
-    private void Navegar_Click(object? sender, EventArgs e)
-    {
-        var destino = sender == btnEmpleados ? Seccion.Empleados :
-                      sender == btnDepartamentos ? Seccion.Departamentos :
-                      sender == btnReporte ? Seccion.Reporte : Seccion.Asistencia;
-        Acciones.Intentar(this, () => MostrarSeccion(destino));
-    }
-
-    private void MostrarSeccion(Seccion destino)
-    {
-        actual = destino;
-        var botonActivo = actual switch
-        {
-            Seccion.Empleados => btnEmpleados,
-            Seccion.Departamentos => btnDepartamentos,
-            Seccion.Reporte => btnReporte,
-            _ => btnAsistencia
-        };
-        foreach (var boton in new[] { btnAsistencia, btnEmpleados, btnDepartamentos, btnReporte })
-            boton.BackColor = boton == botonActivo ? Color.FromArgb(0, 112, 104) : barra.BackColor;
-
-        bool porMes = actual is Seccion.Asistencia or Seccion.Reporte;
-        lblAnio.Visible = numAnio.Visible = lblMes.Visible = cboMes.Visible = porMes;
-        lblEmpleado.Visible = cboEmpleado.Visible = porMes;
-        lblBuscar.Visible = txtBuscar.Visible = !porMes;
-        btnEditar.Visible = btnEliminar.Visible = actual != Seccion.Reporte;
-        lblTitulo.Text = botonActivo.Text;
-        btnNuevo.Text = actual switch
-        {
-            Seccion.Empleados => "Nuevo empleado",
-            Seccion.Departamentos => "Nuevo departamento",
-            Seccion.Reporte => "Exportar CSV",
-            _ => "Registrar asistencia"
-        };
-        lblSubtitulo.Text = actual switch
-        {
-            Seccion.Empleados => "Consulta los datos de cada empleado y el departamento al que pertenece.",
-            Seccion.Departamentos => "Organiza las áreas de trabajo y consulta cuántos empleados tiene cada una.",
-            Seccion.Reporte => "Los días asistidos incluyen atrasos. Las horas suman solo jornadas con entrada y salida.",
-            _ => "Consulta las entradas, salidas y novedades de cada empleado."
-        };
-
-        cambiandoFiltros = true;
-        try
-        {
-            txtBuscar.Clear();
-            txtBuscar.PlaceholderText = actual == Seccion.Empleados
-                ? "Identificación, nombre, cargo o departamento" : "Nombre del departamento";
-            if (porMes)
-            {
-                int anterior = FiltroEmpleado ?? 0;
-                var lista = OpcionEmpleado.Crear(catalogos.Empleados());
-                lista.Insert(0, new OpcionEmpleado(0, "Todos los empleados"));
-                cboEmpleado.DisplayMember = nameof(OpcionEmpleado.Nombre);
-                cboEmpleado.ValueMember = nameof(OpcionEmpleado.Id);
-                cboEmpleado.DataSource = lista;
-                cboEmpleado.SelectedValue = lista.Any(x => x.Id == anterior) ? anterior : 0;
-            }
+            string nombre = cultura.TextInfo.ToTitleCase(cultura.DateTimeFormat.GetMonthName(i));
+            cboMes.Items.Add(nombre);
+            cboMesReporte.Items.Add(nombre);
         }
-        finally { cambiandoFiltros = false; }
-        Refrescar();
+
+        pestanas.SelectedIndexChanged += CambiarPestana;
+        cboMes.SelectedIndexChanged += FiltrarMes;
+        numAnio.ValueChanged += FiltrarMes;
+        cboEmpleado.SelectedIndexChanged += FiltrarMes;
+        cboMesReporte.SelectedIndexChanged += FiltrarMes;
+        numAnioReporte.ValueChanged += FiltrarMes;
+        cboEmpleadoReporte.SelectedIndexChanged += FiltrarMes;
+        txtBuscarEmpleados.TextChanged += Buscar;
+        txtBuscarDepartamentos.TextChanged += Buscar;
+        CambiarPestana(sender, e);
     }
 
-    private void FiltroCambiado(object? sender, EventArgs e)
+    private void CrearColumnas(DataGridView tabla, params string[] titulos)
     {
-        if (!cambiandoFiltros) Acciones.Intentar(this, () => Refrescar());
-    }
-
-    private void Refrescar(int seleccionarId = 0)
-    {
-        tabla.SuspendLayout();
-        try
+        foreach (string titulo in titulos)
         {
-            tabla.Rows.Clear();
-            tabla.Columns.Clear();
-            switch (actual)
-            {
-                case Seccion.Departamentos: VerDepartamentos(); break;
-                case Seccion.Empleados: VerEmpleados(); break;
-                case Seccion.Asistencia: VerAsistencia(); break;
-                case Seccion.Reporte: VerReporte(); break;
-            }
-            if (tabla.Rows.Count == 0)
-                lblPie.Text = "Sin resultados. Revisa los filtros o registra nuevos datos.";
-            foreach (DataGridViewRow fila in tabla.Rows)
-            {
-                if (seleccionarId != 0 && IdFila(fila.Tag) == seleccionarId)
-                {
-                    tabla.CurrentCell = fila.Cells[0];
-                    break;
-                }
-            }
-            ActualizarAcciones();
+            int indice = tabla.Columns.Add("col" + tabla.Columns.Count, titulo);
+            var columna = tabla.Columns[indice];
+            columna.SortMode = DataGridViewColumnSortMode.NotSortable;
+            columna.FillWeight = titulo == "Empleado" || titulo == "Departamento" ? 160 : 100;
+            columna.MinimumWidth = LogicalToDeviceUnits(titulo.Length >= 12 ? 95 : 65);
         }
-        finally { tabla.ResumeLayout(); }
     }
 
-    private static int IdFila(object? fila) => fila switch
+    private void CambiarPestana(object? sender, EventArgs e)
     {
-        Empleado e => e.Id,
-        FilaDepartamento d => d.Id,
-        Asistencia a => a.Id,
-        _ => 0
-    };
-
-    private void Columna(string titulo, int peso, int minimo = 80)
-    {
-        tabla.Columns.Add(new DataGridViewTextBoxColumn
+        Acciones.Intentar(this, () =>
         {
-            Name = "col" + tabla.Columns.Count,
-            HeaderText = titulo,
-            FillWeight = peso,
-            MinimumWidth = LogicalToDeviceUnits(minimo),
-            SortMode = DataGridViewColumnSortMode.NotSortable
+            if (pestanas.SelectedTab == tabAsistencia)
+                PrepararFiltros(cboMes, numAnio, cboEmpleado);
+            else if (pestanas.SelectedTab == tabReporte)
+                PrepararFiltros(cboMesReporte, numAnioReporte, cboEmpleadoReporte);
+
+            ActualizarTabla();
         });
     }
 
-    private void AgregarFila(object dato, params object[] celdas)
+    private void PrepararFiltros(ComboBox meses, NumericUpDown anios, ComboBox empleados)
     {
-        int i = tabla.Rows.Add(celdas);
+        cargando = true;
+        try
+        {
+            meses.SelectedIndex = mes - 1;
+            anios.Value = anio;
+            var lista = OpcionEmpleado.Crear(catalogos.Empleados());
+            lista.Insert(0, new OpcionEmpleado(0, "Todos los empleados"));
+            empleados.DisplayMember = nameof(OpcionEmpleado.Nombre);
+            empleados.Items.Clear();
+            empleados.Items.AddRange(lista.ToArray());
+            int indice = lista.FindIndex(p => p.Id == empleadoId);
+            empleados.SelectedIndex = indice < 0 ? 0 : indice;
+            if (indice < 0) empleadoId = null;
+        }
+        finally { cargando = false; }
+    }
+
+    private void FiltrarMes(object? sender, EventArgs e)
+    {
+        if (cargando) return;
+        bool esReporte = pestanas.SelectedTab == tabReporte;
+        var meses = esReporte ? cboMesReporte : cboMes;
+        var anios = esReporte ? numAnioReporte : numAnio;
+        var empleados = esReporte ? cboEmpleadoReporte : cboEmpleado;
+        if (meses.SelectedIndex < 0 || empleados.SelectedItem is not OpcionEmpleado elegido) return;
+
+        mes = meses.SelectedIndex + 1;
+        anio = (int)anios.Value;
+        empleadoId = elegido.Id == 0 ? null : elegido.Id;
+        Acciones.Intentar(this, () => ActualizarTabla());
+    }
+
+    private void Buscar(object? sender, EventArgs e)
+    {
+        if (!cargando) Acciones.Intentar(this, () => ActualizarTabla());
+    }
+
+    private void ActualizarTabla(int seleccionarId = 0)
+    {
+        if (pestanas.SelectedTab == tabDepartamentos)
+            VerDepartamentos(seleccionarId);
+        else if (pestanas.SelectedTab == tabEmpleados)
+            VerEmpleados(seleccionarId);
+        else if (pestanas.SelectedTab == tabAsistencia)
+            VerAsistencia(seleccionarId);
+        else
+            VerReporte();
+    }
+
+    private void AgregarFila(DataGridView tabla, object dato, bool seleccionar, params object[] valores)
+    {
+        int i = tabla.Rows.Add(valores);
         tabla.Rows[i].Tag = dato;
+        if (seleccionar) tabla.CurrentCell = tabla.Rows[i].Cells[0];
     }
 
-    private bool Coincide(string valor) => valor.Contains(txtBuscar.Text.Trim(), StringComparison.CurrentCultureIgnoreCase);
-
-    private void VerDepartamentos()
+    private void VerDepartamentos(int seleccionado)
     {
-        Columna("Código", 15);
-        Columna("Departamento", 55);
-        Columna("Empleados asignados", 30, 170);
-        foreach (var d in catalogos.Departamentos().Where(d => Coincide(d.Nombre)))
-            AgregarFila(d, d.Id, d.Nombre, d.Empleados);
-        lblPie.Text = $"{tabla.Rows.Count} departamentos     ·     Doble clic en una fila para editar.";
+        dgvDepartamentos.Rows.Clear();
+        string buscar = txtBuscarDepartamentos.Text.Trim();
+        foreach (var d in catalogos.Departamentos())
+        {
+            if (d.Nombre.Contains(buscar, StringComparison.CurrentCultureIgnoreCase))
+                AgregarFila(dgvDepartamentos, d, d.Id == seleccionado, d.Id, d.Nombre, d.Empleados);
+        }
+        int total = dgvDepartamentos.Rows.Count;
+        lblTotalDepartamentos.Text = $"Departamentos encontrados: {total}";
+        btnEditarDepartamento.Enabled = btnEliminarDepartamento.Enabled = total > 0;
     }
 
-    private void VerEmpleados()
+    private void VerEmpleados(int seleccionado)
     {
-        Columna("Identificación", 18, 110);
-        Columna("Empleado", 33, 150);
-        Columna("Cargo", 24);
-        Columna("Departamento", 25, 130);
+        dgvEmpleados.Rows.Clear();
+        string buscar = txtBuscarEmpleados.Text.Trim();
         foreach (var emp in catalogos.Empleados())
         {
-            if (Coincide(emp.Nombres) || Coincide(emp.Identificacion) || Coincide(emp.Cargo) || Coincide(emp.Departamento.Nombre))
-                AgregarFila(emp, emp.Identificacion, emp.Nombres, emp.Cargo, emp.Departamento.Nombre);
+            string datos = $"{emp.Identificacion} {emp.Nombres} {emp.Cargo} {emp.Departamento.Nombre}";
+            if (datos.Contains(buscar, StringComparison.CurrentCultureIgnoreCase))
+                AgregarFila(dgvEmpleados, emp, emp.Id == seleccionado, emp.Identificacion,
+                    emp.Nombres, emp.Cargo, emp.Departamento.Nombre);
         }
-        lblPie.Text = $"{tabla.Rows.Count} empleados     ·     Doble clic en una fila para editar.";
+        int total = dgvEmpleados.Rows.Count;
+        lblTotalEmpleados.Text = $"Empleados encontrados: {total}";
+        btnEditarEmpleado.Enabled = btnEliminarEmpleado.Enabled = total > 0;
     }
 
-    private void VerAsistencia()
+    private void VerAsistencia(int seleccionado)
     {
-        Columna("Fecha", 13, 100);
-        Columna("Empleado", 21, 144);
-        Columna("Departamento", 16, 122);
-        Columna("Estado", 14, 100);
-        Columna("Entrada", 10, 74);
-        Columna("Salida", 10, 81);
-        Columna("Observación", 16, 102);
-        var datos = asistencia.ConsultarMes(Anio, Mes, FiltroEmpleado);
+        dgvAsistencia.Rows.Clear();
+        var datos = asistencia.ConsultarMes(anio, mes, empleadoId);
         foreach (var a in datos)
         {
-            string salida = a.Salida?.ToString("HH:mm") ?? (a.Entrada.HasValue ? "Pendiente" : "—");
-            AgregarFila(a, a.Fecha.ToString("dd/MM/yyyy"), a.Empleado.Nombres, a.Empleado.Departamento.Nombre,
-                a.Estado, a.Entrada?.ToString("HH:mm") ?? "—", salida, a.Observacion);
-            var celda = tabla.Rows[tabla.Rows.Count - 1].Cells[3];
-            celda.Style.ForeColor = a.Estado switch
-            {
-                EstadoAsistencia.Presente => Color.FromArgb(0, 107, 84),
-                EstadoAsistencia.Atraso => Color.FromArgb(146, 82, 1),
-                EstadoAsistencia.Ausente => Color.FromArgb(174, 39, 54),
-                _ => Color.FromArgb(28, 91, 171)
-            };
+            string salida = a.Salida?.ToString("HH:mm") ?? (a.Entrada.HasValue ? "Pendiente" : "");
+            AgregarFila(dgvAsistencia, a, a.Id == seleccionado, a.Fecha.ToString("dd/MM/yyyy"),
+                a.Empleado.Nombres, a.Empleado.Departamento.Nombre, a.Estado,
+                a.Entrada?.ToString("HH:mm") ?? "", salida, a.Observacion);
         }
-        int abiertos = datos.Count(a => a.Entrada.HasValue && !a.Salida.HasValue);
-        lblPie.Text = $"{datos.Count} registros     ·     {abiertos} sin salida     ·     Doble clic en una fila para editar.";
+        int pendientes = datos.Count(a => a.Entrada.HasValue && !a.Salida.HasValue);
+        lblTotalAsistencia.Text = $"Registros: {datos.Count}     Sin salida: {pendientes}";
+        btnEditarAsistencia.Enabled = btnEliminarAsistencia.Enabled = datos.Count > 0;
     }
 
     private void VerReporte()
     {
-        Columna("Identificación", 13, 106);
-        Columna("Empleado", 19, 135);
-        Columna("Departamento", 15, 116);
-        Columna("Presentes", 9, 79);
-        Columna("Atrasos", 8, 67);
-        Columna("Días asistidos", 8, 73);
-        Columna("Ausentes", 9, 78);
-        Columna("Justificados", 11, 93);
-        Columna("Sin salida", 7, 58);
-        Columna("Horas", 8, 69);
-        resumen = reporte.Generar(Anio, Mes, FiltroEmpleado);
+        dgvReporte.Rows.Clear();
+        btnExportar.Enabled = false;
+        resumen = reporte.Generar(anio, mes, empleadoId);
         foreach (var f in resumen)
-            AgregarFila(f, f.Identificacion, f.Nombre, f.Departamento, f.Presentes, f.Atrasos,
-                f.DiasAsistidos, f.Ausentes, f.Justificados, f.Pendientes, f.Horas);
+        {
+            dgvReporte.Rows.Add(f.Identificacion, f.Nombre, f.Departamento, f.Presentes,
+                f.Atrasos, f.DiasAsistidos, f.Ausentes, f.Justificados, f.Pendientes, f.Horas);
+        }
         int minutos = resumen.Sum(f => f.Minutos);
-        lblPie.Text = $"{resumen.Count} empleados     ·     {resumen.Sum(f => f.Registros)} registros     ·     " +
-            $"{resumen.Sum(f => f.Pendientes)} sin salida     ·     {minutos / 60:00}:{minutos % 60:00} horas en total";
+        lblTotalReporte.Text = $"Empleados: {resumen.Count}     Registros: {resumen.Sum(f => f.Registros)}" +
+            $"     Total de horas: {minutos / 60:00}:{minutos % 60:00}";
+        btnExportar.Enabled = resumen.Count > 0;
     }
 
-    private void ActualizarAcciones()
+    private object? FilaSeleccionada()
     {
-        btnEditar.Enabled = btnEliminar.Enabled = Seleccion != null;
-        btnNuevo.Enabled = actual != Seccion.Reporte || resumen.Count > 0;
+        if (pestanas.SelectedTab == tabEmpleados) return dgvEmpleados.CurrentRow?.Tag;
+        if (pestanas.SelectedTab == tabDepartamentos) return dgvDepartamentos.CurrentRow?.Tag;
+        return dgvAsistencia.CurrentRow?.Tag;
     }
 
-    private void Nuevo_Click(object? sender, EventArgs e) => Acciones.Intentar(this, () =>
+    private void Tabla_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
     {
-        if (actual == Seccion.Reporte) Exportar();
-        else AbrirEditor(null);
-    });
+        if (e.RowIndex >= 0) Editar_Click(sender, EventArgs.Empty);
+    }
+
+    private void Nuevo_Click(object? sender, EventArgs e)
+    {
+        Acciones.Intentar(this, () => AbrirEditor(null));
+    }
 
     private void Editar_Click(object? sender, EventArgs e)
     {
-        if (Seleccion != null)
-            Acciones.Intentar(this, () => AbrirEditor(Seleccion));
+        var fila = FilaSeleccionada();
+        if (fila != null) Acciones.Intentar(this, () => AbrirEditor(fila));
     }
 
-    private void AbrirEditor(object? seleccionado)
+    private void AbrirEditor(object? fila)
     {
         int id;
-        switch (actual)
+        if (pestanas.SelectedTab == tabDepartamentos)
         {
-            case Seccion.Departamentos:
-                using (var ventana = new FrmDepartamento(seleccionado as FilaDepartamento))
-                {
-                    if (ventana.ShowDialog(this) != DialogResult.OK) return;
-                    id = ventana.IdGuardado;
-                }
-                break;
-            case Seccion.Empleados:
-                if (catalogos.Departamentos().Count == 0)
-                    throw new ArgumentException("Primero crea un departamento en la sección Departamentos.");
-                using (var ventana = new FrmEmpleado(seleccionado as Empleado))
-                {
-                    if (ventana.ShowDialog(this) != DialogResult.OK) return;
-                    id = ventana.IdGuardado;
-                }
-                break;
-            case Seccion.Asistencia:
-                var empleados = catalogos.Empleados();
-                if (empleados.Count == 0)
-                    throw new ArgumentException("Primero registra un empleado en la sección Empleados.");
-                var hoy = DateTime.Today;
-                var fecha = new DateTime(Anio, Mes, 1);
-                if (fecha > hoy || (fecha.Month == hoy.Month && fecha.Year == hoy.Year))
-                    fecha = hoy;
-                using (var ventana = new FrmAsistencia(seleccionado as Asistencia, empleados, FiltroEmpleado, fecha))
-                {
-                    if (ventana.ShowDialog(this) != DialogResult.OK) return;
-                    id = ventana.IdGuardado;
-                    cambiandoFiltros = true;
-                    try
-                    {
-                        cboMes.SelectedIndex = ventana.Fecha.Month - 1;
-                        numAnio.Value = ventana.Fecha.Year;
-                        if (FiltroEmpleado.HasValue) cboEmpleado.SelectedValue = ventana.EmpleadoId;
-                    }
-                    finally { cambiandoFiltros = false; }
-                }
-                break;
-            default: return;
+            using var ventana = new FrmDepartamento(fila as FilaDepartamento);
+            if (ventana.ShowDialog(this) != DialogResult.OK) return;
+            id = ventana.IdGuardado;
+        }
+        else if (pestanas.SelectedTab == tabEmpleados)
+        {
+            if (catalogos.Departamentos().Count == 0)
+                throw new ArgumentException("Primero registra un departamento.");
+            using var ventana = new FrmEmpleado(fila as Empleado);
+            if (ventana.ShowDialog(this) != DialogResult.OK) return;
+            id = ventana.IdGuardado;
+        }
+        else
+        {
+            var empleados = catalogos.Empleados();
+            if (empleados.Count == 0)
+                throw new ArgumentException("Primero registra un empleado.");
+            var fecha = new DateTime(anio, mes, 1);
+            if (fecha >= new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1))
+                fecha = DateTime.Today;
+            using var ventana = new FrmAsistencia(fila as Asistencia, empleados, empleadoId, fecha);
+            if (ventana.ShowDialog(this) != DialogResult.OK) return;
+            id = ventana.IdGuardado;
+            mes = ventana.Fecha.Month;
+            anio = ventana.Fecha.Year;
+            if (empleadoId.HasValue) empleadoId = ventana.EmpleadoId;
+            PrepararFiltros(cboMes, numAnio, cboEmpleado);
         }
 
-        cambiandoFiltros = true;
-        try { txtBuscar.Clear(); }
-        finally { cambiandoFiltros = false; }
-        Refrescar(id);
+        cargando = true;
+        txtBuscarEmpleados.Clear();
+        txtBuscarDepartamentos.Clear();
+        cargando = false;
+        ActualizarTabla(id);
     }
 
     private void Eliminar_Click(object? sender, EventArgs e)
     {
-        var fila = Seleccion;
-        if (fila == null || actual == Seccion.Reporte) return;
+        var fila = FilaSeleccionada();
+        if (fila == null) return;
         string descripcion = fila switch
         {
             FilaDepartamento d => $"el departamento {d.Nombre}",
@@ -356,24 +282,21 @@ public partial class FrmPrincipal : Form
                 case Empleado emp: catalogos.EliminarEmpleado(emp.Id); break;
                 case Asistencia a: asistencia.Eliminar(a.Id); break;
             }
-            Refrescar();
+            ActualizarTabla();
         });
     }
 
-    private void Exportar()
+    private void Exportar_Click(object? sender, EventArgs e)
     {
         using var dialogo = new SaveFileDialog
         {
             Title = "Guardar reporte mensual",
-            FileName = $"Asistencia_{Anio:0000}_{Mes:00}.csv",
+            FileName = $"Asistencia_{anio:0000}_{mes:00}.csv",
             Filter = "Archivo CSV (*.csv)|*.csv",
-            DefaultExt = "csv",
-            AddExtension = true,
-            OverwritePrompt = true
+            DefaultExt = "csv"
         };
         if (dialogo.ShowDialog(this) != DialogResult.OK) return;
-        ReporteMensual.ExportarCsv(dialogo.FileName, Anio, Mes, resumen);
-        MessageBox.Show(this, $"Se guardó el reporte en\n{dialogo.FileName}", "Reporte mensual",
-            MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (Acciones.Intentar(this, () => ReporteMensual.ExportarCsv(dialogo.FileName, anio, mes, resumen)))
+            MessageBox.Show(this, "Se guardó el reporte mensual.", "Control de empleados");
     }
 }

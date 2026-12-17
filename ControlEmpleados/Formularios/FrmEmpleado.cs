@@ -18,7 +18,7 @@ public partial class FrmEmpleado : Form
         if (empleado == null) return;
 
         IdGuardado = empleado.Id;
-        lblTitulo.Text = "Editar empleado";
+        Text = "Editar empleado";
         txtIdentificacion.Text = empleado.Identificacion;
         txtNombres.Text = empleado.Nombres;
         txtCargo.Text = empleado.Cargo;

@@ -11,6 +11,10 @@ Aplicación de escritorio en C# con Windows Forms, Entity Framework Core 8 y SQL
 
 La primera ejecución crea automáticamente la base de datos en `%LOCALAPPDATA%\ControlEmpleados\asistencia.db`. El sistema incluye tres departamentos, cinco empleados ficticios y veinte registros de ejemplo. Los ejemplos se cargan una sola vez. SQLite funciona en la misma computadora, sin instalar SQL Server ni configurar credenciales.
 
+## Uso de los formularios
+
+El formulario principal tiene cuatro pestañas de Windows Forms. En **Asistencia** y **Reporte mensual** se conserva el mes, el año y el empleado al cambiar de pestaña. En **Empleados** y **Departamentos** puedes buscar un registro y abrirlo con doble clic. Cada ventana de edición tiene los botones **Guardar** y **Cancelar**.
+
 ## Prueba guiada
 
 1. En **Departamentos**, crea el área «Logística». En **Empleados**, registra una persona con el código «EMP-006» y asígnala a esa área.
